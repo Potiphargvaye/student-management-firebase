@@ -1,0 +1,66 @@
+@import "tailwindcss";
+
+/* -------------------------------------------------------------------------
+   Design tokens — same purple / sky-blue / navy family used in Skylin
+   Weather, adapted for a light, professional school-management UI.
+------------------------------------------------------------------------- */
+:root {
+  --color-purple-700: #5B3DE0;
+  --color-purple-600: #6E4BF0;
+  --color-purple-500: #8467FF;
+  --color-purple-100: #EDE9FE;
+
+  --color-sky-600: #0284C7;
+  --color-sky-500: #38BDF8;
+  --color-sky-400: #5FD0FA;
+  --color-sky-100: #E0F6FF;
+
+  --color-navy-900: #10133A;
+  --color-navy-700: #1F2459;
+  --color-slate-900: #0F172A;
+  --color-slate-600: #475569;
+  --color-slate-400: #94A3B8;
+  --color-slate-100: #F1F5F9;
+
+  --color-success: #16A34A;
+  --color-success-bg: #DCFCE7;
+  --color-warning: #D97706;
+  --color-warning-bg: #FEF3C7;
+  --color-danger: #DC2626;
+  --color-danger-bg: #FEE2E2;
+
+  --background: #F6F7FB;
+  --foreground: var(--color-slate-900);
+
+  --gradient-brand: linear-gradient(135deg, var(--color-purple-600) 0%, var(--color-sky-500) 100%);
+  --gradient-hero: linear-gradient(160deg, var(--color-purple-700) 0%, var(--color-purple-500) 45%, var(--color-sky-500) 100%);
+
+  --shadow-card: 0 12px 32px -16px rgba(16, 19, 58, 0.18);
+  --shadow-soft: 0 6px 18px -10px rgba(16, 19, 58, 0.14);
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --font-sans: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  --font-mono: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+}
+
+* {
+  box-sizing: border-box;
+}
+
+.scroll-thin {
+  scrollbar-width: thin;
+}
+
+.school-illustration {
+  width: 100%;
+  max-width: 460px;
+  filter: drop-shadow(0 24px 40px rgba(6, 8, 30, 0.35));
+}

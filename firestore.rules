@@ -1,0 +1,118 @@
+rules_version = '2';
+
+// =============================================================================
+// EduTrack — Firestore Security Rules
+// =============================================================================
+// These rules are the REAL enforcement layer. The React app hides buttons
+// and pages based on `profile.role`, but a malicious client could bypass
+// the UI entirely and call Firestore directly — these rules are what
+// actually stop that.
+//
+// Collections:
+//   users           — one profile doc per authenticated user (uid, name,
+//                      email, role, createdAt). Role is set once at
+//                      registration and is then immutable from the client.
+//   attendance      — one doc per attendance mark (studentId, studentName,
+//                      date, status, markedBy, createdAt). Written only by
+//                      teachers; read by the owning student or any teacher.
+//   leaveRequests   — one doc per leave request (studentId, ..., status).
+//                      Created by the owning student; status can only be
+//                      changed by a teacher (approve/reject).
+//   students        — teacher-maintained directory of student records
+//                      (name, email, status, createdAt) — NOT auth accounts.
+//                      Only teachers may read/write this collection.
+// =============================================================================
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    // -------------------------------------------------------------------
+    // Helpers
+    // -------------------------------------------------------------------
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function isOwner(uid) {
+      return isSignedIn() && request.auth.uid == uid;
+    }
+
+    function myRole() {
+      return get(/databases/$(database)/documents/users/$(request.auth.uid)).data.role;
+    }
+
+    function isTeacher() {
+      return isSignedIn() && myRole() == "teacher";
+    }
+
+    // -------------------------------------------------------------------
+    // users/{uid}
+    // -------------------------------------------------------------------
+    match /users/{uid} {
+      // A user can read their own profile; a teacher can read any profile
+      // (needed to show student names/emails in the Students directory).
+      allow read: if isOwner(uid) || isTeacher();
+
+      // A user may create ONLY their own profile document, once, during
+      // registration — and the role must be one of the two allowed values.
+      allow create: if isOwner(uid)
+                    && request.resource.data.role in ["student", "teacher"];
+
+      // IMPORTANT: role changes are blocked from the client entirely.
+      // A user may update their own name, but never their own role — this
+      // is what stops someone from registering as "student" and later
+      // rewriting their document to "teacher" to unlock teacher pages.
+      allow update: if isOwner(uid)
+                    && request.resource.data.role == resource.data.role;
+
+      allow delete: if false;
+    }
+
+    // -------------------------------------------------------------------
+    // attendance/{attendanceId}
+    // -------------------------------------------------------------------
+    match /attendance/{attendanceId} {
+      // A student may read only their own attendance records; a teacher
+      // may read all of them (to build the class-wide dashboard).
+      allow read: if isSignedIn()
+                  && (resource.data.studentId == request.auth.uid || isTeacher());
+
+      // Only teachers can mark attendance, and only as themselves.
+      allow create: if isTeacher()
+                    && request.resource.data.markedBy == request.auth.uid;
+
+      allow update, delete: if isTeacher();
+    }
+
+    // -------------------------------------------------------------------
+    // leaveRequests/{requestId}
+    // -------------------------------------------------------------------
+    match /leaveRequests/{requestId} {
+      // A student may read their own requests; a teacher may read all
+      // (needed for the Approvals page).
+      allow read: if isSignedIn()
+                  && (resource.data.studentId == request.auth.uid || isTeacher());
+
+      // A student may create a request only as themselves, and it must
+      // start as "pending" — a student cannot self-approve.
+      allow create: if isSignedIn()
+                    && request.resource.data.studentId == request.auth.uid
+                    && request.resource.data.status == "pending";
+
+      // Only a teacher may change status (approve/reject). A student can
+      // never update their own request after submitting it.
+      allow update: if isTeacher()
+                    && request.resource.data.status in ["approved", "rejected"];
+
+      allow delete: if false;
+    }
+
+    // -------------------------------------------------------------------
+    // students/{studentDocId}  — teacher-maintained directory, not auth
+    // -------------------------------------------------------------------
+    match /students/{studentDocId} {
+      allow read: if isTeacher();
+      allow create, update, delete: if isTeacher();
+    }
+  }
+}
